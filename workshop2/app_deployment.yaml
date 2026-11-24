@@ -1,0 +1,58 @@
+---
+# App, 3 instances
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bggapp-deploy
+  namespace: bggns
+spec:
+  replicas: 3 # Default is 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1 # Can temporarily run additional pod
+      maxUnavailable: 0 # Don't intentionally reduce the number of available replicas below 3 during the rollout
+  selector:
+    matchLabels:
+      app: bggapp
+  template:
+    metadata:
+      labels:
+        app: bggapp
+    spec:
+      containers:
+        - name: bggapp-container # name has to be unique
+          image: stackupiss/bgg-backend:v1
+          imagePullPolicy: IfNotPresent # Always, Never, IfNotPresent
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: bggapp-port
+            failureThreshold: 3
+            initialDelaySeconds: 5
+            timeoutSeconds: 5
+            periodSeconds: 30 # Poll every X seconds
+          ports:
+            - name: bggapp-port
+              containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: bggapp-cm
+
+# Service 2: bggapp-svc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bggapp-svc
+  namespace: bggns
+spec:
+  type: ClusterIP # The service will get the IP Address, only available inside the Cluster
+  selector: # Where are we fowarding the traffic to
+    # Labels
+    app: bggapp
+  ports: # We specify two ports:
+    # 1. What is being forwarded to
+    # 2. Service port where the client connects to
+    - port: 3000 # The port client connects to
+      targetPort: bggapp-port # or 9898 as defined above. The container's port

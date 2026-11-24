@@ -1,0 +1,42 @@
+---
+# Database, 1 instance
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bggapp-db
+  namespace: bggns
+spec:
+  replicas: 1 # Default is 1
+  selector:
+    matchLabels:
+      app: bggapp-db
+  template:
+    metadata:
+      labels:
+        app: bggapp-db
+    spec:
+      containers:
+        - name: bggapp-db-container # name has to be unique
+          image: stackupiss/bgg-database:v1
+          imagePullPolicy: IfNotPresent # Always, Never, IfNotPresent
+          ports:
+            - name: bggapp-db-port
+              containerPort: 3306
+
+# Service 1: bggdb-svc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bggdb-svc
+  namespace: bggns
+spec:
+  type: ClusterIP # The service will get the IP Address, only available inside the Cluster
+  selector: # Where are we fowarding the traffic to
+    # Labels
+    app: bggapp-db
+  ports: # We specify two ports:
+    # 1. What is being forwarded to
+    # 2. Service port where the client connects to
+    - port: 3306
+      targetPort: bggapp-db-port # or 9898 as defined above. The container's port

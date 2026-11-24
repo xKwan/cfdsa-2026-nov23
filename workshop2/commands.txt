@@ -1,0 +1,12 @@
+kubectl apply -f .\configs.yaml
+kubectl apply -f .\db_deployment.yaml
+kubectl apply -f .\app_deployment.yaml
+
+# Check status
+kubectl get pods -n bggns
+
+# Troubleshoot
+kubectl logs deployment/bggapp-deploy -n bggns
+
+# Port forward
+kubectl port-forward svc/bggapp-svc -n bggns 3000:3000
