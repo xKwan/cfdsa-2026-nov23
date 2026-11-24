@@ -38,6 +38,8 @@ spec:
           envFrom:
             - configMapRef:
                 name: bggapp-cm
+            - secretRef:
+                name: bggapp-secret
 
 # Service 2: bggapp-svc
 ---

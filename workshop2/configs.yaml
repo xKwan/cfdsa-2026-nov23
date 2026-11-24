@@ -16,4 +16,13 @@ metadata:
 data:
   BGG_DB_USER: 'root'
   BGG_DB_HOST: 'bggdb-svc.bggns.svc.cluster.local'
-  BGG_DB_PASSWORD: 'changeit'
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: bggapp-secret
+  namespace: bggns
+data:
+  # value must be base64 encoded
+  BGG_DB_PASSWORD: 'Y2hhbmdlaXQ='
