@@ -57,4 +57,4 @@ spec:
     # 1. What is being forwarded to
     # 2. Service port where the client connects to
     - port: 3000 # The port client connects to
-      targetPort: bggapp-port # or 9898 as defined above. The container's port
+      targetPort: bggapp-port # or 3000 as defined above. The container's port

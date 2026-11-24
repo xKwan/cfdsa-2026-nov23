@@ -1,9 +1,19 @@
+kubectl delete -f .\configs.yaml
+kubectl delete -f .\db_deployment.yaml
+kubectl delete -f .\app_deployment.yaml
+
+
 kubectl apply -f .\configs.yaml
 kubectl apply -f .\db_deployment.yaml
 kubectl apply -f .\app_deployment.yaml
 
 # Check status
 kubectl get pods -n bggns
+kubectl get all -nbggns -owide
+
+kubectl get ep -nbggs
+
+kubectl get all -nbggns
 
 # Troubleshoot
 kubectl logs deployment/bggapp-deploy -n bggns
