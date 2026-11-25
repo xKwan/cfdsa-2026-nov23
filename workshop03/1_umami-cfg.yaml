@@ -1,0 +1,45 @@
+---
+apiVersion: v1 # if group is core, don't need to specify group
+kind: Namespace
+metadata:
+  name: day03
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: umamidb-cm
+  namespace: day03
+data:
+  PGDATA: '/var/lib/postgresql/data/pgdata'
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: umamidb-secret
+  namespace: day03
+data:
+  # value must be base64 encoded
+  POSTGRES_USER: 'dW1hbWk=' # umami
+  POSTGRES_PASSWORD: 'bXlkYnBhc3N3b3Jk' # mydbpassword
+  POSTGRES_DB: 'dW1hbWk=' #umami
+
+# ---
+# apiVersion: v1
+# kind: ConfigMap
+# metadata:
+#   name: umamiapp-cm
+#   namespace: day03
+# data:
+#   DATABASE_URL: value: "postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@umamidb-svc:5432/$(POSTGRES_DB)"
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: umamiapp-secret
+  namespace: day03
+data:
+  # value must be base64 encoded
+  APP_SECRET: 'U0VDUkVUX01FU1NBR0U=' # SECRET_MESSAGE

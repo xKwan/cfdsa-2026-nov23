@@ -1,0 +1,99 @@
+---
+# Deployment Configuration
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: umamiapp-deploy
+  namespace: day03
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: umamiapp
+      env: dev
+      version: v1
+  template:
+    metadata:
+      labels:
+        app: umamiapp
+        env: dev
+        version: v1
+    spec:
+      containers:
+        - name:  umamiapp-container
+          image: ghcr.io/umami-software/umami:3.5
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: umamiapp-port
+              containerPort: 3000
+          envFrom:
+            # - configMapRef:
+            #     name: umamiapp-cm
+            - secretRef:
+                name: umamidb-secret
+            - secretRef:
+                name: umamiapp-secret
+          env:
+            - name: DATABASE_URL
+              value: "postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@umamidb-svc.day03.svc.cluster.local:5432/$(POSTGRES_DB)"
+              # value: "postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@umamidb-svc:5432/$(POSTGRES_DB)"
+          livenessProbe:
+            httpGet:
+              path: /api/heartbeat
+              port: umamiapp-port
+            timeoutSeconds: 5
+            failureThreshold: 3
+            successThreshold: 1
+          resources:
+            # Lower bound
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            # Upper bound
+            limits:
+              cpu: 100m # Soft limit
+              memory: 256Mi # Hard limit
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: umamiapp-svc
+  namespace: day03
+spec:
+  type: ClusterIP
+  selector:
+    app: umamiapp
+    env: dev
+    version: v1
+  ports:
+    - port: 3000
+      targetPort: umamiapp-port
+
+---
+# Horizontal Pod Autoscaler Configuration
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: umamiapp-hpa
+  namespace: day03
+spec:
+  minReplicas: 1
+  maxReplicas: 3
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: umamiapp-deploy
+  metrics:
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 60
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: AverageValue
+          averageValue: 80m
+    

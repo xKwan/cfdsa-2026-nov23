@@ -1,0 +1,16 @@
+# Apply config
+
+kubectl apply -f 1_umami-cfg.yaml
+kubectl apply -f 2_umamidb-deploy.yaml
+kubectl apply -f 3_umamiapp-deploy.yaml
+kubectl apply -f 4_umami-gtw.yaml
+
+# Check resources
+kubectl get all -n day03
+kubectl get pvc -n day03
+kubectl get gateway -A
+kubectl get httproute -n day03
+
+# Check Kubernete Clusters
+kind get clusters
+kind get nodes

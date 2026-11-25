@@ -1,0 +1,98 @@
+---
+# Volume Configuration
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: umamidb-pvc
+  namespace: day03
+spec:
+  storageClassName: standard
+  accessModes: [ ReadWriteOncePod ] # Only allow one pod to mount
+  resources:
+    requests:
+      storage: 1Gi # 1GB
+
+---
+# Deployment Configuration
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: umamidb
+  namespace: day03
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: umamidb
+      env: dev
+      version: v1
+  template:
+    metadata:
+      labels:
+        app: umamidb
+        env: dev
+        version: v1
+    spec:
+      volumes:
+        - name: config-data
+          configMap:
+            name: umamidb-cm
+        - name: secret-data
+          secret:
+            secretName: umamidb-secret
+        - name: db-vol
+          persistentVolumeClaim:
+            claimName: umamidb-pvc
+      containers:
+        - name: umamidb-container
+          image: postgres:16-alpine
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: umamidb-port
+              containerPort: 5432
+          envFrom:
+            - configMapRef:
+                name: umamidb-cm
+            - secretRef:
+                name: umamidb-secret
+          readinessProbe:
+            exec:
+              command:
+              - sh
+              - -c
+              - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            timeoutSeconds: 5
+            failureThreshold: 1
+          resources: {}
+          volumeMounts:
+            # To check mounted items
+            # # Use k exec -ti po/umamidb -nday03 -- /bin/sh followed by set -o vi
+            # cd to /opt/config or /opt/secret
+            # Use ls to list the files inside
+            - name: config-data
+              mountPath: /opt/config
+              readOnly: true
+            - name: secret-data
+              mountPath: /opt/secret
+              readOnly: true
+            - name: db-vol
+              mountPath: /var/lib/postgresql/data
+
+---
+# Service Configuration
+apiVersion: v1
+kind: Service
+metadata:
+  name: umamidb-svc
+  namespace: day03
+spec:
+  type: ClusterIP
+  selector:
+    app: umamidb
+    env: dev
+    version: v1
+  ports:
+    - port: 5432
+      targetPort: umamidb-port

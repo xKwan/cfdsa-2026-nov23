@@ -1,0 +1,41 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: umamiapp-gtw
+  namespace: day03
+spec:
+  gatewayClassName: cilium # use kubectl get gatewayclass to check
+  listeners:
+    - name: web
+      port: 80
+      protocol: HTTP
+      # hostname: "*" # Windows without curl
+      hostname: "*.nip.io" # Windows requires curl
+      allowedRoutes:
+        namespaces:
+          from: All
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: umamiapp-httproute
+  namespace: day03
+spec:
+  hostnames:
+    - umamiapp.172.25.0.6.nip.io
+  parentRefs:
+    - name: default-gtw
+      namespace: default
+      port: 80
+  rules:
+    - matches:
+      - path:
+          type: PathPrefix
+          value: / # Match any requests with '/'
+      backendRefs:
+        - name: umamiapp-svc
+          namespace: day03
+          port: 3000
+          # weight: 3
+
