@@ -1,0 +1,148 @@
+---
+# Headless Service Configuration
+apiVersion: v1
+kind: Service
+metadata:
+  name: rustfs-hsvc
+  namespace: workshop04
+spec:
+  clusterIP: None # Default type: ClusterIP
+  publishNotReadyAddresses: true
+  selector: # Where are we fowarding the traffic to
+    # Labels
+    app: rustfs
+    version: v1
+  ports: # We specify two ports:
+    # 1. What is being forwarded to
+    # 2. Service port where the client connects to
+    - name: api-port
+      port: 9000 # The port client connects to
+      targetPort: api-port # The container's port
+    - name: console-port
+      port: 9001 # The port client connects to
+      targetPort: console-port # The container's port
+
+---
+# Stateful Set Configuration
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: rustfs-sts
+  namespace: workshop04
+spec:
+  # headless service name
+  serviceName: rustfs-hsvc
+  replicas: 3
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app: rustfs
+      version: v1
+  volumeClaimTemplates:
+    - metadata:
+        name: rustfs-data
+      spec:
+        storageClassName: standard
+        accessModes: [ ReadWriteOncePod ]
+        resources:
+          requests:
+            storage: 1Gi
+  template:
+    metadata:
+      labels:
+        app: rustfs
+        version: v1
+    spec:
+      securityContext:
+        fsGroup: 10001
+      containers:
+        - name: rustfs-container
+          image: rustfs/rustfs:1.0.6 # Current latest as of 26 Nov 2026
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: rustfs-cm
+            - secretRef:
+                name: rustfs-secret
+          ports:
+            - name: api-port
+              containerPort: 9000
+            - name: console-port
+              containerPort: 9001
+          volumeMounts:
+            # To check mounted items
+            # # Use k exec -ti po/rustfs -nworkshop04 -- /bin/sh followed by set -o vi
+            # cd to /opt/config or /opt/secret
+            # Use ls to list the files inside
+            - name: rustfs-cm
+              mountPath: /opt/config
+              readOnly: true
+            - name: rustfs-secret
+              mountPath: /opt/secret
+              readOnly: true
+            - name: rustfs-data
+              mountPath: /data
+          resources:
+            # Lower bound
+            requests:
+              cpu: 200m
+              memory: 250Mi
+            # Upper bound
+            limits:
+              cpu: 200m # Soft limit
+              memory: 250Mi # Hard limit
+      volumes:
+        - name: rustfs-cm
+          configMap:
+            name: rustfs-cm
+        - name: rustfs-secret
+          secret:
+            secretName: rustfs-secret
+      
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rustfs-svc
+  namespace: workshop04
+spec:
+  type: ClusterIP
+  selector:
+    app: rustfs
+    version: v1
+  ports:
+    - name: api-port
+      port: 9000
+      targetPort: api-port
+    - name: console-port
+      port: 9001
+      targetPort: console-port
+
+# ---
+# # Horizontal Pod Autoscaler Configuration
+# apiVersion: autoscaling/v2
+# kind: HorizontalPodAutoscaler
+# metadata:
+#   name: rustfs-hpa
+#   namespace: workshop04
+# spec:
+#   minReplicas: 1
+#   maxReplicas: 3
+#   scaleTargetRef:
+#     apiVersion: apps/v1
+#     kind: Deployment
+#     name: rustfs-deploy
+#   metrics:
+#     - type: Resource
+#       resource:
+#         name: memory
+#         target:
+#           type: Utilization
+#           averageUtilization: 60
+#     - type: Resource
+#       resource:
+#         name: cpu
+#         target:
+#           type: AverageValue
+#           averageValue: 80m
+    

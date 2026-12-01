@@ -1,0 +1,72 @@
+
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: rustfs-gtw
+  namespace: workshop04
+spec:
+  gatewayClassName: cilium # use kubectl get gatewayclass to check
+  listeners:
+    - name: web
+      port: 80
+      protocol: HTTP
+      # hostname: "*" # Windows without curl
+      # hostname: "*.nip.io" # Windows requires curl
+      allowedRoutes:
+        namespaces:
+          from: All
+
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: rustfs-api-httproute
+  namespace: workshop04
+spec:
+  # hostnames:
+    # - rustfs.172.25.0.6.nip.io
+  parentRefs:
+    - name: rustfs-gtw
+      namespace: workshop04
+      sectionName: web
+  rules:
+    - matches:
+      - path:
+          type: PathPrefix
+          value: /
+        # headers:
+        #   - name: Host
+        #     type: Exact
+        #     value: api.172.25.39.200.nip.io
+      backendRefs:
+        - name: rustfs-svc
+          namespace: workshop04
+          port: 9000
+
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: rustfs-console-httproute
+  namespace: workshop04
+spec:
+  # hostnames:
+    # - rustfs.172.25.0.6.nip.io
+  parentRefs:
+    - name: rustfs-gtw
+      namespace: workshop04
+      sectionName: web
+  rules:
+    - matches:
+      - path:
+          type: PathPrefix
+          value: /
+        # headers:
+        #   - name: Host
+        #     type: Exact
+        #     value: console.172.25.39.200.nip.io
+      backendRefs:
+        - name: rustfs-svc
+          namespace: workshop04
+          port: 9001

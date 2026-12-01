@@ -11,7 +11,7 @@ spec:
       port: 80
       protocol: HTTP
       # hostname: "*" # Windows without curl
-      hostname: "*.nip.io" # Windows requires curl
+      # hostname: "*.nip.io" # Windows requires curl
       allowedRoutes:
         namespaces:
           from: All
@@ -22,10 +22,10 @@ metadata:
   name: umamiapp-httproute
   namespace: day03
 spec:
-  hostnames:
-    - umamiapp.172.25.0.6.nip.io
+  # hostnames:
+    # - umamiapp.172.25.0.6.nip.io
   parentRefs:
-    - name: default-gtw
+    - name: umamiapp-gtw
       namespace: default
       port: 80
   rules:

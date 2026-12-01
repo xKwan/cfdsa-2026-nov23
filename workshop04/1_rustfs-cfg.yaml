@@ -1,0 +1,29 @@
+---
+apiVersion: v1 # if group is core, don't need to specify group
+kind: Namespace
+metadata:
+  name: workshop04
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rustfs-cm
+  namespace: workshop04
+data:
+  RUSTFS_ADDRESS: '0.0.0.0:9000'
+  RUSTFS_CONSOLE_ADDRESS: '0.0.0.0:9001'
+  RUSTFS_CONSOLE_ENABLE: 'true'
+  RUSTFS_ACCESS_KEY: 'admin'
+  # Requires to fix the name of stateful set service, in this case rustfs-hsvc
+  # In the case of 3 instances, it will be named as rustfs-sts-0, rustfs-sts-1, rustfs-sts-2
+  RUSTFS_VOLUMES: 'http://rustfs-sts-{0...2}.rustfs-hsvc.workshop04.svc.cluster.local:9000/data'
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: rustfs-secret
+  namespace: workshop04
+data:
+  # value must be base64 encoded
+  RUSTFS_SECRET_KEY: 'YWRtaW5hZG1pbjEyMzQ=' # adminadmin1234
